@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Katharine's Reef</title>
+<meta name="theme-color" content="#06344a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kath's Reef">
+<meta name="claude:search" content="A coral reef growing game. Players plant brain, staghorn, sea fan, table and mushroom corals on a sunlit sea floor, earn polyps as the reef grows, remove crown-of-thorns starfish and plastic bags, and ride out marine heatwaves. Fish, a turtle and a manta ray move in as the reef thrives, and a reef journal collects facts about everything found. Like a cosy idle garden game set underwater.">
+<style>
+@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fredoka-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fredoka-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(nunito-latin-700-normal.woff2) format("woff2")}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.journal{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+#wrap,.modal{padding-top:max(16px,env(safe-area-inset-top))!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}
+#ib{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;background:#0e4e6a;color:#f2fbff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:520px;margin:0 auto;font:15px/1.4 Nunito,sans-serif}
+#ib[hidden]{display:none}
+#ib p{margin:0;flex:1 1 200px}
+#ib button{border:0;border-radius:10px;min-height:44px;padding:8px 14px;font:600 16px Fredoka,sans-serif}
+#ibgo{background:#ff6f61;color:#fff}
+#ibx{background:transparent;color:#a9d8ea}
+</style>
+<style>
+:root{color-scheme:dark;--deep:#06344a;--sea:#0b5c7e;--sand:#f6e3b8;--ink:#f2fbff;--dark:#2a1d10;--coral:#ff6f61;--soft:#a9d8ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:22px 16px 10px;max-width:1240px;margin:0 auto;text-align:center}
+.top h1{font-size:clamp(34px,7vw,52px)}
+.top h1 span{color:var(--coral)}
+.top p{margin:6px 0 0;color:var(--soft)}
+</style>
+<header class="top">
+  <h1>Katharine's <span>Reef</span></h1>
+  <p>Plant corals, keep them safe, and see who moves in.</p>
+</header>
+
+<style>
+.game{max-width:1240px;margin:0 auto;padding:0 12px 22px}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;width:min(100%,calc(74vh*.8));margin:0 auto 8px;font-weight:700}
+.pol{display:flex;align-items:center;gap:6px;font-size:18px}
+.pol i{width:14px;height:14px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(255,111,97,.3)}
+.lv{flex:1;display:grid;gap:4px;font-size:14px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,var(--coral));transition:width .4s}
+#heat{background:#ff8a3c;color:#2a1000;padding:2px 10px;border-radius:20px;font-size:14px}
+.tank{position:relative;width:min(100%,calc(74vh*.8));aspect-ratio:4/5;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 0 0 4px #0e7096,0 18px 40px rgba(0,0,0,.4);background:#0b5c7e}
+@media(min-width:700px){.tank,.hud,.tray{width:min(100%,calc(74vh*1.6))}.tank{aspect-ratio:16/10}}
+#cv{display:block;width:100%;height:100%;touch-action:manipulation}
+#toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-10px);background:rgba(6,52,74,.88);padding:8px 14px;border-radius:14px;font-weight:700;font-size:15px;text-align:center;width:max-content;max-width:90%;opacity:0;transition:.3s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,52,74,.55);padding:16px}
+.over[hidden]{display:none}
+.gift{background:var(--sand);color:var(--dark);border-radius:20px;padding:22px 20px;max-width:340px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);border:3px dashed var(--coral)}
+.gift h2{font-size:34px;color:#c2412f}
+.gift p{margin:10px 0}
+.gift small{display:block;margin-top:10px;font-size:14px}
+.big{background:var(--coral);color:#fff;border:0;border-radius:14px;padding:12px 22px;min-height:48px;font-family:Fredoka,sans-serif;font-size:19px;font-weight:600}
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(100%,calc(74vh*.8));margin:10px auto 0}
+.tray button{background:#0e4e6a;color:var(--ink);border:2px solid transparent;border-radius:14px;padding:6px 2px;display:grid;justify-items:center;gap:2px;min-height:44px}
+.tray button canvas{width:100%;max-width:64px;height:40px}
+.tray b{font-size:13px;line-height:1.1}
+.tray span{font-size:13px;color:#ffd166}
+.tray .sel{border-color:var(--coral);background:#126287}
+.tray .poor{opacity:.5}
+</style>
+<main class="game">
+  <div class="hud">
+    <div class="pol"><i></i><span>Polyps <b id="pol">0</b></span></div>
+    <div class="lv"><span id="lvl">Bare sand</span><div class="bar"><i id="barf"></i></div></div>
+    <span id="heat" hidden>Heatwave: corals bleaching</span>
+  </div>
+  <div class="tank" id="tank">
+    <canvas id="cv" aria-label="The reef. Tap the sea floor to plant coral, tap threats to remove them, tap creatures to learn about them."></canvas>
+    <div id="toast" role="status"></div>
+    <div class="over" id="intro">
+      <div class="gift">
+        <h2>For Katharine</h2>
+        <p><b>Merry Christmas!</b></p>
+        <p>Every coral is a colony of tiny animals called polyps. Plant corals, earn polyps as they grow, and protect them from starfish, plastic and heatwaves.</p>
+        <p><b>Your goal: reach 20 reef points to win.</b> Bigger, healthy corals score more. It takes about 5 minutes.</p>
+        <button class="big" id="go">Dive in</button>
+        <small>Made for you by Gem</small>
+      </div>
+    </div>
+  </div>
+  <div class="tray" id="tray"></div>
+</main>
+
+<style>
+.journal{background:var(--sand);color:var(--dark);padding:30px 16px 40px}
+.journal>div{max-width:1240px;margin:0 auto}
+.journal h2{font-size:36px}
+.journal>div>p{margin:6px 0 18px}
+.jg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.je{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:start;background:#fff8e6;border-radius:16px;padding:12px}
+.je canvas{width:88px;height:66px;border-radius:10px}
+.je h3{font-size:19px;margin-bottom:4px}
+.je p{margin:0;font-size:15px}
+.je.lock{opacity:.7}
+.je.lock h3{color:#8a7a5c}
+#rewrap{background:#c8102e;color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700}
+.jb{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+#reset{background:transparent;border:2px solid #b5986a;color:var(--dark);border-radius:12px;padding:10px 16px;min-height:44px}
+</style>
+<section class="journal">
+  <div>
+    <h2>Reef journal</h2>
+    <p>Tap anything on the reef to read about it. <b id="cnt">0</b> of 13 discovered.</p>
+    <div class="jg" id="jr"></div>
+    <div class="jb"><button id="rewrap">Wrap it up again</button><button id="reset">Start a new reef</button></div>
+  </div>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(3,25,36,.7);display:grid;place-items:center;padding:16px;z-index:5}
+.modal[hidden]{display:none}
+.mc{background:var(--sand);color:var(--dark);border-radius:22px;padding:18px;max-width:380px;width:100%;text-align:center}
+.mc canvas{width:100%;max-width:240px;height:auto;aspect-ratio:24/17;border-radius:14px}
+.mc em{display:block;font-style:normal;color:#c2412f;font-weight:700;font-size:14px;margin-top:8px}
+.mc h3{font-size:28px;margin:4px 0 8px}
+.mc p{margin:0 0 16px}
+</style>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mc">
+    <canvas id="mcv" width="480" height="340"></canvas>
+    <em id="mnew"></em>
+    <h3 id="mt"></h3>
+    <p id="mf"></p>
+    <button class="big" id="mok">Back to the reef</button>
+  </div>
+</div>
+
+
+<style>
+#wrap{position:fixed;inset:0;z-index:10;background:#0d4a35;display:grid;place-items:center;text-align:center;padding:24px;overflow:hidden}
+#wrap[hidden]{display:none}
+#wrap h2{font-size:clamp(32px,8vw,48px);color:#fff}
+#wrap p{color:#cfe8d9;margin:8px 0 0}
+#wrap svg{width:min(70vw,300px);height:auto;margin:14px auto 6px;display:block;cursor:pointer}
+#lid,#box{transition:transform .8s cubic-bezier(.3,1.4,.6,1),opacity .8s}
+#box{transform-origin:100px 180px}
+#wrap.open #lid{transform:translate(40px,-160px) rotate(25deg);opacity:0}
+#wrap.open #box{transform:scale(.6);opacity:0}
+#wrap.open{transition:opacity .6s .6s;opacity:0}
+#wrap .big{background:#e0243f;margin-top:8px}
+.sn{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media (prefers-reduced-motion:reduce){.sn{display:none}}
+</style>
+<div id="wrap" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div>
+    <h2 id="wt">Merry Christmas, Katharine!</h2>
+    <p>Someone has left you a present...</p>
+    <svg viewBox="0 0 200 200" id="gift" aria-hidden="true">
+      <g id="box">
+        <rect x="30" y="82" width="140" height="100" rx="6" fill="#c8102e"/>
+        <rect x="92" y="82" width="16" height="100" fill="#f2c14e"/>
+        <rect x="30" y="122" width="140" height="14" fill="#f2c14e"/>
+      </g>
+      <g id="lid">
+        <rect x="22" y="60" width="156" height="26" rx="6" fill="#e0243f"/>
+        <rect x="92" y="60" width="16" height="26" fill="#f2c14e"/>
+        <ellipse cx="80" cy="50" rx="22" ry="12" fill="#f2c14e" transform="rotate(-20 80 50)"/>
+        <ellipse cx="120" cy="50" rx="22" ry="12" fill="#f2c14e" transform="rotate(20 120 50)"/>
+        <circle cx="100" cy="56" r="8" fill="#d9a62e"/>
+        <path d="M104 56 Q110 57 116 54" stroke="#f2c14e" stroke-width="2" fill="none"/>
+        <g transform="translate(-18 14) rotate(-14 155 34)"><rect x="128" y="20" width="58" height="30" rx="4" fill="#fff8e6"/><circle cx="133" cy="35" r="2" fill="#c8102e"/><text x="163" y="33" font-family="Nunito,sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#2a1d10">To Kath</text><text x="163" y="44" font-family="Nunito,sans-serif" font-size="9" text-anchor="middle" fill="#2a1d10">love Gem</text></g>
+      </g>
+    </svg>
+    <button class="big" id="unwrap">Unwrap it</button>
+  </div>
+</div>
+<script>
+{
+const KEY='katharine-reef-v1';
+const CORALS={
+ mush:{name:'Mushroom coral',short:'Mushroom',cost:8,col:'#ffd166',grow:.11,inc:.06,m:.8,fact:"Unlike most corals, a mushroom coral is one big single polyp, and it isn't fixed to the rock. If a wave flips it over, it can slowly turn itself the right way up."},
+ brain:{name:'Brain coral',short:'Brain',cost:12,col:'#f39a3d',grow:.077,inc:.1,m:1,fact:"Its winding grooves look just like a brain. Brain corals grow slowly, only a few millimetres a year, and big ones can be hundreds of years old."},
+ stag:{name:'Staghorn coral',short:'Staghorn',cost:16,col:'#b98be0',grow:.126,inc:.12,m:1,fact:"One of the fastest-growing corals: its antler-like branches can add 10 cm or more a year. It's critically endangered in the Caribbean, where divers grow fragments in nurseries and replant them on reefs, just like you're doing."},
+ fan:{name:'Sea fan',short:'Sea fan',cost:22,col:'#ff5c7a',grow:.091,inc:.16,m:1.1,fact:"A sea fan is a soft coral. It grows flat across the current like a net, so its tiny polyps can catch plankton drifting past."},
+ table:{name:'Table coral',short:'Table',cost:30,col:'#3fc1a0',grow:.077,inc:.225,m:1.15,fact:"Table corals grow a wide, flat top on a short stem. The shady space underneath is a favourite hiding place for fish."}
+};
+const FISH={
+ clown:{name:'Clownfish',at:1.5,L:.09,sp:.05,y:[.45,.6],max:4,fact:"Clownfish live among the stinging tentacles of sea anemones. A coat of mucus keeps them from being stung, and in return they chase off fish that would nibble the anemone."},
+ tang:{name:'Blue tang',at:4,L:.1,sp:.07,y:[.25,.55],max:4,fact:"Blue tangs graze on algae all day. That stops seaweed smothering young corals, so they're the reef's gardeners."},
+ parrot:{name:'Parrotfish',at:7,L:.14,sp:.05,y:[.4,.58],max:3,fact:"Parrotfish scrape algae off dead coral with beak-like teeth, grind the rock up and poo it out as fine white sand. Plenty of tropical beach sand started out this way!"},
+ turtle:{name:'Hawksbill turtle',at:11,L:.2,sp:.035,y:[.2,.45],max:2,fact:"Hawksbill turtles eat sponges that compete with coral for space, which helps keep reefs healthy. They're named for their pointed, bird-like beak."},
+ manta:{name:'Manta ray',at:16,L:.34,sp:.04,y:[.12,.24],max:1,fact:"Manta rays visit 'cleaning stations' on reefs, hovering while small fish pick parasites off their skin. Their fins can span 5 metres or more."}
+};
+const OTHER={
+ star:{name:'Crown-of-thorns starfish',fact:"These starfish eat coral polyps. A few are natural, but in big outbreaks they can strip whole reefs, so divers remove them by hand."},
+ bag:{name:'Plastic bag',fact:"Plastic snags on coral and blocks its light. Corals tangled in plastic are far more likely to get sick, so every piece you pick up helps."},
+ heat:{name:'Marine heatwave',fact:"When the sea gets too warm, corals push out the colourful algae living inside them and turn white. That's bleaching. If the water cools in time, the algae return and the coral can recover."}
+};
+const ORDER=[...Object.keys(CORALS),...Object.keys(FISH),...Object.keys(OTHER)];
+const GOAL=20;
+const LV=[[0,'Bare sand'],[2,'First corals'],[5,'Budding reef'],[9,'Growing reef'],[14,'Thriving reef'],[GOAL,'Rainforest of the sea']];
+const info=k=>CORALS[k]||FISH[k]||OTHER[k];
+const $=id=>document.getElementById(id);
+const rnd=(s,n)=>{const v=Math.sin(s*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)};
+const R=(a,b)=>a+Math.random()*(b-a);
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const PI=Math.PI;
+let T=0;
+
+/* ---------- drawing ---------- */
+function dCoral(g,type,x,y,r,bleach,health,seed){
+  const d=CORALS[type];
+  const col=mix(d.col,'#f6f3ec',Math.min(1,bleach+(1-health)*.5));
+  const dk=mix(col,'#2b1a2a',.35);
+  g.lineCap='round';
+  if(type==='brain'){
+    g.fillStyle=col;g.beginPath();g.ellipse(x,y,r*.8,r*.62,0,PI,2*PI);g.closePath();g.fill();
+    g.strokeStyle=dk;g.lineWidth=Math.max(1,r*.035);
+    for(const k of [.35,.6,.85]){g.beginPath();for(let i=0;i<=30;i++){const a=PI+PI*i/30,px=x+Math.cos(a)*r*.8*k,py=y+Math.sin(a)*r*.62*k+Math.sin(a*14+k*9)*r*.03;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()}
+  }else if(type==='stag'){
+    g.strokeStyle=col;
+    const tip=mix(col,'#ffffff',.5);
+    const br=(px,py,a,l,dd,id)=>{
+      const sw=Math.sin(T*.9+x*.01+id)*.04;
+      const nx=px+Math.cos(a+sw)*l,ny=py+Math.sin(a+sw)*l;
+      g.strokeStyle=col;g.lineWidth=Math.max(1.5,r*.03*(dd+1.5));
+      g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);g.stroke();
+      if(dd>0){const j=(rnd(seed,id)-.5)*.35;br(nx,ny,a-.42+j,l*.72,dd-1,id*2+1);br(nx,ny,a+.42+j,l*.72,dd-1,id*2+2)}
+      else{g.fillStyle=tip;g.beginPath();g.arc(nx,ny,Math.max(1,r*.035),0,7);g.fill()}
+    };
+    [-.5,0,.5].forEach((k,i)=>br(x,y,-PI/2+k,r*.32,3,i+1));
+  }else if(type==='fan'){
+    g.save();g.translate(x,y);g.rotate(Math.sin(T*.8+x*.02)*.06);
+    g.strokeStyle=col;g.lineWidth=Math.max(2,r*.06);
+    g.beginPath();g.moveTo(0,0);g.lineTo(0,-r*.15);g.stroke();
+    const cy=-r*.15;g.lineWidth=Math.max(1,r*.025);
+    for(let i=0;i<9;i++){const a=-PI*.88+PI*.76*i/8;g.beginPath();g.moveTo(0,cy);g.lineTo(Math.cos(a)*r*.85,cy+Math.sin(a)*r*.85);g.stroke()}
+    for(const k of [.35,.55,.72,.86]){g.beginPath();g.arc(0,cy,r*k,-PI*.88,-PI*.12);g.stroke()}
+    g.restore();
+  }else if(type==='table'){
+    g.fillStyle=dk;g.fillRect(x-r*.07,y-r*.45,r*.14,r*.45);
+    g.fillStyle=col;g.beginPath();g.ellipse(x,y-r*.47,r*.85,r*.16,0,0,2*PI);g.fill();
+    g.fillStyle=dk;for(let i=-3;i<=3;i++){g.beginPath();g.arc(x+i*r*.2,y-r*.5,Math.max(1,r*.025),0,7);g.fill()}
+  }else{
+    g.fillStyle=col;g.beginPath();g.ellipse(x,y-r*.1,r*.5,r*.17,0,0,2*PI);g.fill();
+    g.strokeStyle=dk;g.lineWidth=Math.max(1,r*.02);
+    for(let i=0;i<14;i++){const a=i/14*PI*2;g.beginPath();g.moveTo(x,y-r*.1);g.lineTo(x+Math.cos(a)*r*.46,y-r*.1+Math.sin(a)*r*.15);g.stroke()}
+  }
+}
+function eye(g,x,y,L){g.fillStyle='#fff';g.beginPath();g.arc(x,y,L*.055,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(x+L*.01,y,L*.032,0,7);g.fill()}
+function tail(g,L,c,w){g.fillStyle=c;g.beginPath();g.moveTo(-L*.42,0);g.lineTo(-L*.7,-L*.22+w);g.lineTo(-L*.7,L*.22+w);g.closePath();g.fill()}
+function dFish(g,k,x,y,L,dir){
+  g.save();g.translate(x,y);g.scale(dir,1);
+  const w=Math.sin(T*8+x)*L*.05;
+  if(k==='clown'){
+    tail(g,L,'#ff7a1a',w);
+    g.beginPath();g.ellipse(0,0,L*.5,L*.27,0,0,2*PI);g.fillStyle='#ff7a1a';g.fill();
+    g.save();g.clip();g.fillStyle='#fff';for(const sx of [.2,-.08,-.36])g.fillRect(L*sx,-L*.3,L*.1,L*.6);g.restore();
+    g.strokeStyle='#3a1a08';g.lineWidth=Math.max(1,L*.025);g.stroke();
+    eye(g,L*.36,-L*.05,L);
+  }else if(k==='tang'){
+    tail(g,L,'#ffd23f',w);
+    g.fillStyle='#2b6fe0';g.beginPath();g.ellipse(0,0,L*.5,L*.32,0,0,2*PI);g.fill();
+    g.strokeStyle='#0d2766';g.lineWidth=L*.07;g.beginPath();g.moveTo(L*.25,-L*.12);g.quadraticCurveTo(-L*.05,-L*.28,-L*.3,-L*.02);g.quadraticCurveTo(-L*.05,L*.05,L*.08,-L*.04);g.stroke();
+    eye(g,L*.33,-L*.06,L);
+  }else if(k==='parrot'){
+    tail(g,L,'#ff8fb1',w);
+    g.fillStyle='#2ec4b6';g.beginPath();g.ellipse(0,0,L*.5,L*.26,0,0,2*PI);g.fill();
+    g.fillStyle='#ff8fb1';for(const [a,b] of [[-.15,-.08],[.08,.06],[-.3,.05]]){g.beginPath();g.ellipse(L*a,L*b,L*.07,L*.04,0,0,7);g.fill()}
+    g.fillStyle='#f2f2e8';g.beginPath();g.moveTo(L*.44,-L*.08);g.lineTo(L*.58,0);g.lineTo(L*.44,L*.08);g.fill();
+    eye(g,L*.3,-L*.08,L);
+  }else if(k==='turtle'){
+    const f=Math.sin(T*2.4)*.5;
+    g.fillStyle='#a3804e';
+    for(const s of [-1,1]){g.save();g.translate(L*.15,s*L*.2);g.rotate(s*(.5+f));g.beginPath();g.ellipse(L*.12,0,L*.2,L*.06,0,0,7);g.fill();g.restore();
+      g.save();g.translate(-L*.28,s*L*.15);g.rotate(s*(1.8-f*.5));g.beginPath();g.ellipse(L*.08,0,L*.1,L*.04,0,0,7);g.fill();g.restore()}
+    g.beginPath();g.arc(L*.5,0,L*.11,0,7);g.fill();
+    g.fillStyle='#7a5a32';g.beginPath();g.ellipse(0,0,L*.42,L*.3,0,0,2*PI);g.fill();
+    g.strokeStyle='#d2a463';g.lineWidth=Math.max(1,L*.02);
+    g.beginPath();g.ellipse(0,0,L*.16,L*.11,0,0,7);g.stroke();
+    for(let i=0;i<6;i++){const a=i/6*PI*2;g.beginPath();g.moveTo(Math.cos(a)*L*.16,Math.sin(a)*L*.11);g.lineTo(Math.cos(a)*L*.38,Math.sin(a)*L*.27);g.stroke()}
+    g.fillStyle='#111';g.beginPath();g.arc(L*.55,-L*.03,L*.025,0,7);g.fill();
+  }else if(k==='manta'){
+    const f=Math.sin(T*1.6)*.35;
+    g.strokeStyle='#23324a';g.lineWidth=Math.max(1,L*.02);g.beginPath();g.moveTo(-L*.2,0);g.lineTo(-L*.7,Math.sin(T*2)*L*.04);g.stroke();
+    g.fillStyle='#23324a';g.beginPath();g.moveTo(L*.28,0);
+    g.quadraticCurveTo(L*.1,-L*.25,-L*.05,-L*(.55+f*.4));g.quadraticCurveTo(-L*.1,-L*.15,-L*.25,0);
+    g.quadraticCurveTo(-L*.1,L*.15,-L*.05,L*(.55-f*.4));g.quadraticCurveTo(L*.1,L*.25,L*.28,0);g.fill();
+    g.fillStyle='#dfe8f0';g.beginPath();g.ellipse(L*.02,0,L*.16,L*.08,0,0,7);g.fill();
+    g.fillStyle='#23324a';for(const s of [-1,1]){g.beginPath();g.ellipse(L*.3,s*L*.05,L*.06,L*.02,s*.4,0,7);g.fill()}
+  }
+  g.restore();
+}
+function dStar(g,x,y,r){
+  g.fillStyle='#9b2d5e';g.beginPath();
+  for(let i=0;i<10;i++){const a=-PI/2+i*PI/5+Math.sin(T*.6)*.05,rr=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.6)}
+  g.closePath();g.fill();
+  g.fillStyle='#f7c6d9';
+  for(let i=0;i<5;i++){const a=-PI/2+i*PI*2/5;for(const k of [.4,.7]){g.beginPath();g.arc(x+Math.cos(a)*r*k,y+Math.sin(a)*r*k*.6,Math.max(1,r*.07),0,7);g.fill()}}
+}
+function dBag(g,x,y,r){
+  g.save();g.translate(x,y);g.rotate(Math.sin(T*1.3+x)*.25);g.globalAlpha=.8;
+  g.fillStyle='#f4f7fb';g.strokeStyle='#8aa2ba';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(-r*.5,-r*.35);g.lineTo(r*.5,-r*.35);g.quadraticCurveTo(r*.7,r*.6,r*.1,r*.7);g.quadraticCurveTo(-r*.6,r*.7,-r*.5,-r*.35);g.fill();g.stroke();
+  for(const s of [-1,1]){g.beginPath();g.arc(s*r*.3,-r*.35,r*.15,PI,2*PI);g.stroke()}
+  g.restore();
+}
+function icon(cv,k,locked){
+  const g=cv.getContext('2d'),w=cv.width,h=cv.height;
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,k==='heat'?'#3aa0b8':'#1f9bc6');gr.addColorStop(1,'#0b5c7e');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  if(locked){g.fillStyle='rgba(255,255,255,.75)';g.font=`600 ${h*.5}px Fredoka, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2);return}
+  if(CORALS[k]||k==='heat'||k==='star'){g.fillStyle='#f6e3b8';g.fillRect(0,h*.82,w,h*.18)}
+  if(CORALS[k])dCoral(g,k,w/2,h*.86,h*.78,0,1,3);
+  else if(FISH[k])dFish(g,k,w*(k==='manta'?.55:.56),h/2,w*(k==='manta'?.55:k==='turtle'?.62:.55),1);
+  else if(k==='star')dStar(g,w/2,h*.7,h*.3);
+  else if(k==='bag')dBag(g,w/2,h/2,h*.38);
+  else{dCoral(g,'brain',w/2,h*.86,h*.8,.9,1,3);g.fillStyle='rgba(255,140,60,.25)';g.fillRect(0,0,w,h);g.fillStyle='#ffd166';g.beginPath();g.arc(w*.85,h*.18,h*.11,0,7);g.fill()}
+}
+
+/* ---------- state ---------- */
+const fresh=()=>({p:30,corals:[],found:{},seen:{},won:0,t:0,w:0});
+let S=fresh(),stars=[],bags=[],fish=[],fx=[],sel='mush',paused=true;
+let heat={on:0,lvl:0,next:45,left:0},nextStar=25,nextBag=15,score=0;
+const bub=Array.from({length:18},()=>({x:Math.random(),y:Math.random(),r:R(1.5,4),v:R(.03,.08)}));
+const ROCKS=[{x:.12,y:.7,r:.06},{x:.5,y:.68,r:.045},{x:.86,y:.72,r:.07}];
+const st=x=>.64+Math.sin(x*7)*.012+Math.sin(x*17+1)*.006;
+const plain=()=>({p:S.p,corals:S.corals.map(({type,x,y,size,health,bleach,seed})=>({type,x,y,size,health,bleach,seed})),found:S.found,seen:S.seen,won:S.won,t:S.t,w:S.w});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(plain()))}catch(e){}};
+
+/* ---------- canvas ---------- */
+const cv=$('cv'),g=cv.getContext('2d'),tank=$('tank');
+let W=300,H=375,u=300,bgG,sandG;
+const fit=()=>{const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);W=r.width||300;H=r.height||375;u=Math.min(W,H);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);
+  bgG=g.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#2bb0d6');bgG.addColorStop(.55,'#0e6f95');bgG.addColorStop(1,'#07425c');
+  sandG=g.createLinearGradient(0,H*.62,0,H);sandG.addColorStop(0,'#f6e3b8');sandG.addColorStop(1,'#dcbf86')};
+const ro=new ResizeObserver(fit);ro.observe(tank);
+
+const cr=c=>u*.14*(.25+.75*c.size)*CORALS[c.type].m;
+
+function draw(){
+  g.fillStyle=bgG;g.fillRect(0,0,W,H);
+  g.save();g.globalAlpha=.07;g.fillStyle='#fff';
+  for(let i=0;i<4;i++){const x0=(.1+i*.26+Math.sin(T*.2+i)*.03)*W;g.beginPath();g.moveTo(x0,0);g.lineTo(x0+W*.08,0);g.lineTo(x0+W*.2,H*.7);g.lineTo(x0+W*.02,H*.7);g.fill()}
+  g.restore();
+  g.fillStyle='rgba(4,40,58,.4)';g.beginPath();g.moveTo(0,H*.66);
+  for(let i=0;i<=20;i++){const x=i/20;g.lineTo(x*W,H*(.6-(.02+.04*Math.sin(i*1.7)**2)))}
+  g.lineTo(W,H*.66);g.fill();
+  g.fillStyle=sandG;g.beginPath();g.moveTo(0,H);for(let i=0;i<=40;i++){const x=i/40;g.lineTo(x*W,st(x)*H)}g.lineTo(W,H);g.fill();
+  for(const r of ROCKS){g.fillStyle='#5f7488';g.beginPath();g.ellipse(r.x*W,r.y*H,r.r*W*1.3,r.r*u*.9,0,PI,2*PI);g.fill()}
+  for(const f of fish)dFish(g,f.k,f.x*W,f.y*H,FISH[f.k].L*u,f.vx>0?1:-1);
+  const list=[...S.corals.map(c=>({y:c.y,d:()=>dCoral(g,c.type,c.x*W,c.y*H,cr(c),c.bleach,c.health,c.seed)})),
+    ...stars.map(s=>({y:s.y+.001,d:()=>dStar(g,s.x*W,s.y*H,u*.045)})),
+    ...bags.filter(b=>b.landed).map(b=>({y:b.y+.002,d:()=>dBag(g,b.x*W,b.y*H,u*.06)}))].sort((a,b)=>a.y-b.y);
+  list.forEach(o=>o.d());
+  for(const b of bags)if(!b.landed)dBag(g,b.x*W,b.y*H,u*.06);
+  g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;
+  for(const b of bub){g.beginPath();g.arc(b.x*W,b.y*H,b.r,0,7);g.stroke()}
+  if(heat.lvl>.01){g.fillStyle=`rgba(255,140,60,${.2*heat.lvl})`;g.fillRect(0,0,W,H)}
+  g.textAlign='center';g.font='600 18px Fredoka, sans-serif';
+  for(const f of fx){g.fillStyle=`rgba(255,255,255,${Math.max(0,f.life)})`;g.fillText(f.t,f.x*W,f.y*H)}
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  score=0;let inc=.4;if(!S.won)S.t+=dt;
+  for(const c of S.corals){const d=CORALS[c.type],v=c.size*c.health*(1-c.bleach*.5);score+=v*d.cost/10;inc+=v*d.inc;c.hurt=0}
+  S.p+=inc*dt;
+  // heatwave
+  if(!heat.on){if(score>=5)heat.next-=dt;if(heat.next<=0){heat.on=1;heat.left=14;toast('Marine heatwave! The water is warming up.');if(!S.found.heat)setTimeout(()=>card('heat'),1200)}}
+  else{heat.left-=dt;if(heat.left<=0){heat.on=0;heat.next=R(60,90);toast('The water is cooling. Corals can recover now.')}}
+  heat.lvl+=((heat.on?1:0)-heat.lvl)*Math.min(1,dt*.6);
+  // starfish
+  if(S.corals.length>=3){nextStar-=dt;if(nextStar<=0&&stars.length<3){nextStar=R(18,32);const l=Math.random()<.5;stars.push({x:l?-.04:1.04,y:R(.72,.93),tgt:null});toast('A crown-of-thorns starfish! Tap it before it eats your coral.')}}
+  for(const s of stars){
+    if(!s.tgt||!S.corals.includes(s.tgt))s.tgt=S.corals[Math.floor(Math.random()*S.corals.length)]||null;
+    if(!s.tgt)continue;
+    const dx=s.tgt.x-s.x,dy=s.tgt.y-s.y,d=Math.hypot(dx,dy);
+    if(d>.02){s.x+=dx/d*.025*dt;s.y+=dy/d*.025*dt}else{s.tgt.health-=dt*.035;s.tgt.hurt=1}
+  }
+  // plastic
+  if(S.corals.length>=2){nextBag-=dt;if(nextBag<=0&&bags.length<5){nextBag=R(14,24);bags.push({x:R(.1,.9),y:-.05,land:R(.7,.92),ph:R(0,6),landed:0})}}
+  for(const b of bags){
+    if(!b.landed){b.y+=.035*dt;b.x+=Math.sin(T+b.ph)*.012*dt;if(b.y>=b.land)b.landed=1}
+    else for(const c of S.corals)if(Math.abs(c.x-b.x)<.06&&Math.abs(c.y-b.y)<.06){c.health-=dt*.02;c.hurt=1}
+  }
+  // corals
+  for(let i=S.corals.length-1;i>=0;i--){
+    const c=S.corals[i],d=CORALS[c.type];
+    if(heat.on)c.bleach=Math.min(.85,c.bleach+dt*.07*(.6+rnd(c.seed,1)*.6));else c.bleach=Math.max(0,c.bleach-dt*.04);
+    if(c.bleach>.6)c.health-=dt*.006;
+    if(!c.hurt&&!heat.on)c.health=Math.min(1,c.health+dt*.02);
+    if(c.health>.6&&c.bleach<.4)c.size=Math.min(1,c.size+dt*d.grow*(1.1-c.size*.5));
+    if(c.health<=0){S.corals.splice(i,1);toast(`A ${d.name.toLowerCase()} was lost. Clear threats faster!`)}
+  }
+  // fish
+  for(const k in FISH){const F=FISH[k];
+    const want=score>=F.at?Math.min(F.max,1+Math.floor((score-F.at)/7)):0;
+    const have=fish.filter(f=>f.k===k);
+    if(have.length<want){const r=Math.random()<.5;const by=R(...F.y);fish.push({k,x:r?-.12:1.12,y:by,by,vx:(r?1:-1)*F.sp*R(.8,1.2),ph:R(0,6)});
+      if(!S.seen[k]){S.seen[k]=1;toast(`A ${F.name.toLowerCase()} has moved in! Tap it to learn more.`)}}
+    else if(have.length>want)fish.splice(fish.indexOf(have[0]),1);
+  }
+  for(const f of fish){f.x+=f.vx*dt;if(f.x>1.14)f.vx=-Math.abs(f.vx);if(f.x<-.14)f.vx=Math.abs(f.vx);f.y=f.by+Math.sin(T*.7+f.ph)*.025}
+  for(const b of bub){b.y-=b.v*dt;if(b.y<-.02){b.y=1;b.x=Math.random()}}
+  for(const f of fx){f.y-=.06*dt;f.life-=dt*.8}
+  fx=fx.filter(f=>f.life>0);
+  if(score>=GOAL&&!S.won){S.won=1;save();win()}
+}
+
+/* ---------- UI ---------- */
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+const tray=$('tray');
+tray.innerHTML=Object.keys(CORALS).map(k=>`<button id="b-${k}" data-k="${k}" aria-label="${CORALS[k].name}, ${CORALS[k].cost} polyps"><canvas width="128" height="80"></canvas><b>${CORALS[k].short}</b><span>${CORALS[k].cost}</span></button>`).join('');
+tray.querySelectorAll('button').forEach(b=>{icon(b.querySelector('canvas'),b.dataset.k);b.addEventListener('click',()=>{sel=b.dataset.k;ui();toast(`${CORALS[sel].name} selected. Tap the sea floor to plant it.`)})});
+
+function ui(){
+  $('pol').textContent=Math.floor(S.p);
+  let i=0;while(i<LV.length-1&&score>=LV[i+1][0])i++;
+  $('lvl').textContent=S.won?`Reef: ${LV[i][1]} · goal reached!`:`Reef: ${LV[i][1]} · ${Math.floor(score)} of ${GOAL} points to win`;
+  $('barf').style.width=Math.min(100,score/GOAL*100)+'%';
+  $('heat').hidden=!heat.on;
+  for(const k in CORALS){const b=$('b-'+k);b.classList.toggle('sel',k===sel);b.classList.toggle('poor',S.p<CORALS[k].cost)}
+}
+function journal(){
+  $('jr').innerHTML=ORDER.map(k=>{const f=S.found[k],it=info(k);
+    const hint=CORALS[k]?'Plant one from the tray to discover it.':FISH[k]?'Grow a healthier reef to attract one.':'Keep watching over your reef.';
+    return `<div class="je${f?'':' lock'}"><canvas id="j-${k}" width="176" height="132"></canvas><div><h3>${f?it.name:'Not yet found'}</h3><p>${f?it.fact:hint}</p></div></div>`}).join('');
+  ORDER.forEach(k=>icon($('j-'+k),k,!S.found[k]));
+  $('cnt').textContent=ORDER.filter(k=>S.found[k]).length;
+}
+function card(k){
+  const it=info(k),isNew=!S.found[k];
+  paused=true;
+  if(isNew){S.found[k]=1;journal();save()}
+  icon($('mcv'),k);
+  $('mnew').textContent=isNew?'New discovery':'';
+  $('mt').textContent=it.name;$('mf').textContent=it.fact;
+  $('mok').textContent='Back to the reef';
+  $('modal').hidden=false;$('mok').focus();
+}
+function win(){
+  paused=true;icon($('mcv'),'manta');
+  $('mnew').textContent='Rainforest of the sea';
+  const m=Math.floor(S.t/60),sec=Math.floor(S.t%60);
+  $('mt').textContent='You did it, Katharine!';
+  const n=ORDER.filter(k=>S.found[k]).length;
+  const when=S.t>=5?` in ${m?m+' min ':''}${sec} sec`:'';
+  const jr=n>=ORDER.length?`You discovered all ${ORDER.length} journal entries too!`:`You discovered ${n} of ${ORDER.length} journal entries: can you find the rest?`;
+  $('mf').textContent=`You grew a rainforest of the sea${when}, so full of life that a manta ray glides overhead. ${jr} Real reefs need gardeners too. Thank you for being one! Merry Christmas, with love from Gem`;
+  $('mok').textContent='Keep growing';
+  $('modal').hidden=false;$('mok').focus();
+}
+$('mok').addEventListener('click',()=>{$('modal').hidden=true;paused=false});
+$('go').addEventListener('click',()=>{$('intro').hidden=true;paused=false;if(!S.corals.length)toast('Pick a coral below, then tap the sea floor to plant it.')});
+let armed=0,at;
+$('reset').addEventListener('click',e=>{
+  if(!armed){armed=1;e.target.textContent='Tap again to clear your reef';at=setTimeout(()=>{armed=0;e.target.textContent='Start a new reef'},3000);return}
+  clearTimeout(at);armed=0;e.target.textContent='Start a new reef';
+  S=fresh();stars=[];bags=[];fish=[];heat={on:0,lvl:0,next:45,left:0};nextStar=25;nextBag=15;save();journal();toast('A fresh patch of sand. Time to plant!');
+});
+
+cv.addEventListener('pointerdown',e=>{
+  if(paused)return;
+  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,x=px/W,y=py/H;
+  const near=(ax,ay,rad)=>Math.hypot(px-ax*W,py-ay*H)<rad;
+  const hr=Math.max(26,u*.07);
+  const s=stars.find(s=>near(s.x,s.y,hr));
+  if(s){stars.splice(stars.indexOf(s),1);S.p+=5;fx.push({x:s.x,y:s.y-.03,t:'+5',life:1});if(!S.found.star)card('star');return}
+  const b=bags.find(b=>near(b.x,b.y,hr));
+  if(b){bags.splice(bags.indexOf(b),1);S.p+=3;fx.push({x:b.x,y:b.y-.03,t:'+3',life:1});if(!S.found.bag)card('bag');return}
+  const f=fish.find(f=>near(f.x,f.y,Math.max(24,FISH[f.k].L*u*.6)));
+  if(f){card(f.k);return}
+  const cs=[...S.corals].sort((a,b)=>b.y-a.y);
+  const c=cs.find(c=>{const rr=cr(c),cx=c.x*W,cy=c.y*H;return Math.abs(px-cx)<Math.max(14,rr*.6)&&py<cy+8&&py>cy-Math.max(20,rr*.9)});
+  if(c){card(c.type);return}
+  if(y<.66){toast('Corals need the sandy sea floor. Tap lower down.');return}
+  const d=CORALS[sel];
+  if(S.corals.length>=36){toast('Your reef is full! Look after the corals you have.');return}
+  if(S.corals.some(c=>Math.abs(c.x-x)<.055&&Math.abs(c.y-y)<.04)){toast('Too crowded here. Try another spot.');return}
+  if(S.p<d.cost){toast(`You need ${Math.ceil(d.cost-S.p)} more polyps for a ${d.name.toLowerCase()}.`);return}
+  S.p-=d.cost;
+  S.corals.push({type:sel,x:Math.min(.97,Math.max(.03,x)),y:Math.min(.95,y),size:.15,health:1,bleach:0,seed:Math.floor(R(1,999))});
+  fx.push({x,y:y-.04,t:'Planted!',life:1});
+  if(!S.found[sel])card(sel);
+});
+
+let last=0,ut=0;
+function frame(ts){
+  const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
+  if(!paused){T+=dt;update(dt)}
+  draw();ut+=dt;if(ut>.2){ut=0;ui()}
+  requestAnimationFrame(frame);
+}
+setInterval(save,4000);
+const wr=$('wrap');
+for(let i=0;i<28;i++){const f=document.createElement('i');f.className='sn';const z=R(3,8);f.style.cssText=`left:${R(0,100)}%;width:${z}px;height:${z}px;animation-duration:${R(6,14)}s;animation-delay:-${R(0,14)}s`;wr.appendChild(f)}
+const open=()=>{if(wr.classList.contains('open'))return;wr.classList.add('open');S.w=1;save();setTimeout(()=>{wr.hidden=true;wr.classList.remove('open');$('go').focus()},1300)};
+$('unwrap').addEventListener('click',open);
+$('rewrap').addEventListener('click',()=>{S.w=0;save();wr.classList.remove('open');wr.hidden=false;window.scrollTo(0,0);$('unwrap').focus()});$('gift').addEventListener('click',open);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+window.claude?.hot?.snapshot(()=>plain());
+
+function start(d){
+  let s=d&&d.corals?d:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  S=Object.assign(fresh(),s||{});
+  S.corals.forEach(c=>c.hurt=0);
+  if(S.corals.length)$('go').textContent='Back to your reef';
+  $('wrap').hidden=!!S.w;if(!S.w)$('unwrap').focus();
+  fit();journal();ui();requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<div id="ib" hidden role="region" aria-label="Install"><p id="ibt">Add Katharine's Reef to your home screen to play any time, even offline.</p><button id="ibgo" hidden>Install</button><button id="ibx">Not now</button></div>
+<script>
+{
+const hosted='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent/.test(location.hostname);
+if(hosted){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  const ib=document.getElementById('ib'),go=document.getElementById('ibgo'),K='kr-install-dismissed';
+  let seen=false;try{seen=localStorage.getItem(K)==='1'}catch(e){}
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let ev=null;
+  if(!standalone&&!seen){
+    if(ios){document.getElementById('ibt').textContent="To install: tap Share, then \u201cAdd to Home Screen\u201d.";ib.hidden=false}
+    addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;go.hidden=false;ib.hidden=false});
+  }
+  go.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;ib.hidden=true});
+  document.getElementById('ibx').addEventListener('click',()=>{ib.hidden=true;try{localStorage.setItem(K,'1')}catch(e){}});
+  addEventListener('appinstalled',()=>{ib.hidden=true});
+}
+}
+</script>
+</body>
+</html>
